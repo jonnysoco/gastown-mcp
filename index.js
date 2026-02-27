@@ -8,6 +8,20 @@ import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 
 const app = express();
 
+
+function requireAuth(req, res, next) {
+  const expected = process.env.MCP_AUTH_TOKEN;
+  if (!expected) return next();
+
+  const auth = req.headers.authorization || "";
+  const bearerOk = auth === `Bearer ${expected}`;
+
+  const queryOk = req.query?.token === expected;
+
+  if (bearerOk || queryOk) return next();
+  return res.status(401).send("Unauthorized");
+}
+
 // Keep JSON parsing simple for JSON-RPC payloads
 app.use(
   express.json({
@@ -24,7 +38,7 @@ app.use(
     exposedHeaders: ["Mcp-Session-Id"],
   }),
 );
-
+app.use(requireAuth);
 /**
  * Optional “good enough for now” auth:
  * Set MCP_AUTH_TOKEN on Render and send:
